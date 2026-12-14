@@ -6,7 +6,7 @@
 <!-- © 2026 Zia Khan (ziak6666@gmail.com). All rights reserved. No copying, reuse or redistribution without written permission. -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engine assembly simulator</title>
-<meta name="claude:search" content="An interactive English 3D simulator for assembling a four-cylinder car engine step by step. A guide panel names the next part, explains what it does and where it goes; you click that part among the scattered pieces and it flies into place. Includes an X-ray view, undo, auto-play, a parts checklist, an engine oil fill step and a Start engine button that runs the pistons, crankshaft and camshafts with sound, and breakdowns (over-revving snaps a valve spring, running without oil seizes the crankshaft) that you repair by stripping, replacing and refitting parts, like an exploded-view assembly trainer.">
+<meta name="claude:search" content="An interactive English 3D simulator for assembling a four-cylinder car engine step by step. A guide panel names the next part, explains what it does and where it goes; you click that part among the scattered pieces and it flies into place. Includes an X-ray view, undo, auto-play, a parts checklist, an engine oil fill step and a Start engine button that runs the pistons, crankshaft and camshafts with sound, and breakdowns (over-revving snaps a valve spring, running without oil seizes the crankshaft, too much boost cracks a piston) that you repair by stripping, replacing and refitting parts. A tuning panel adds a cone air filter, sports exhaust, turbo kit, ECU remap, uprated valve springs and forged pistons, with live power, torque and boost, like an exploded-view assembly trainer.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f5,#111113);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--panel:light-dark(#fff,#1c1c1e);--line:light-dark(#e3e3e8,#2c2c2e);--brand:light-dark(#1d1d1f,#f5f5f7);--onbrand:light-dark(#fff,#1d1d1f);--zone:light-dark(#f2f2f5,#2a2a2d);--dot:light-dark(#cfcfd6,#2c2c2e);--board:light-dark(#f2f2f5,#141416);--go:#34c759;--bad:#ff3b30}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -25,7 +25,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;min-
 #tip{position:absolute;pointer-events:none;background:var(--brand);color:var(--onbrand);font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;display:none;white-space:nowrap}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute)}
 #hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:8px}
-aside{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;background:var(--panel);overflow:hidden}
+aside{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;background:var(--panel);overflow:auto;overscroll-behavior:contain}
+aside>*{flex-shrink:0}
 #card{padding:18px 18px 16px;border-bottom:1px solid var(--line)}
 #sn{font-weight:600;font-size:14px;color:var(--mute)}
 h2{font-size:clamp(22px,2.4vw,28px);line-height:1.1;font-weight:700;margin:4px 0 10px}
@@ -40,7 +41,7 @@ h3{font-weight:600;font-size:14px;color:var(--mute);margin:12px 0 2px}
 .btns button[aria-pressed=true]{background:var(--zone);border-color:var(--ink)}
 button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
-#list{overflow:auto;flex:1;padding:8px 10px 14px;margin:0;list-style:none}
+#list{overflow:auto;flex:1 0 auto;max-height:260px;padding:8px 10px 14px;margin:0;list-style:none}
 #list li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px;color:var(--mute)}
 #list li b{font-weight:600;font-size:13px;width:26px;text-align:end;flex:none}
 #list li.done{color:var(--ink)}
@@ -57,6 +58,15 @@ button:disabled{opacity:.45;cursor:default}
 .tach{position:relative;height:10px;border-radius:5px;overflow:hidden;background:linear-gradient(90deg,var(--zone) 82.7%,color-mix(in srgb,var(--bad) 35%,var(--zone)) 82.7%)}
 .tach i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go)}
 .tach i.red{background:var(--bad)}
+#tune{padding:14px 18px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+#tune>.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:600}
+#peak{font-weight:500;font-size:13px;color:var(--mute);text-align:end}
+.mod{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.mod b{font-size:14px}.mod small{grid-column:1;font-size:12px;color:var(--mute);line-height:1.35}
+.mod button{grid-row:1/3;grid-column:2;font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.mod button.fit{background:var(--brand);color:var(--panel);border-color:var(--brand)}
+.mod button:disabled{opacity:.55;cursor:default}
+.mod.on b::after{content:" ✓";color:var(--go)}
 #eng label{font-size:14px;color:var(--mute)}
 #eng .chk{display:flex;gap:8px;align-items:center;min-height:32px}
 #thr{width:100%;accent-color:var(--brand);min-height:32px}
@@ -98,10 +108,19 @@ button:disabled{opacity:.45;cursor:default}
       <div class="row"><span>Engine oil</span><span id="oilv">0.0 / 4.0 L</span></div>
       <div class="gauge"><i id="oilb"></i></div>
       <div class="row"><button id="b-start">Start engine</button><button id="b-oil" class="sec">Drain oil</button><span id="rpm">0 rpm</span></div>
-      <div class="tach" title="Red line 6,200 rpm"><i id="tachb"></i></div>
+      <div class="tach" id="tach" title="Red line"><i id="tachb"></i></div>
       <label for="thr">Throttle</label>
       <input id="thr" type="range" min="0" max="100" value="0">
       <label class="chk"><input id="slow" type="checkbox" checked> Slow motion (easier to see the pistons move)</label>
+      <div class="row"><span>Power now</span><span id="hpnow">0 hp · 0 Nm</span></div>
+      <div id="boostw" hidden>
+        <div class="row"><span>Turbo boost</span><span id="boostv">0.00 bar</span></div>
+        <div class="tach" id="bgauge" title="Boost, 0 to 1.5 bar"><i id="boostb"></i></div>
+      </div>
+    </div>
+    <div id="tune">
+      <div class="row"><span>Tuning</span><span id="peak"></span></div>
+      <div id="mods"></div>
     </div>
     <ol id="list"></ol>
     <p class="cr">© 2026 Zia Khan · <a href="mailto:ziak6666@gmail.com">ziak6666@gmail.com</a> · All rights reserved.</p>
@@ -284,6 +303,7 @@ function ui(){
   $('list').querySelector('.cur')?.scrollIntoView({block:'nearest'});
   const tg = repTarget(), gs = !rp || ['neu', 'refit', 'oil'].includes(rp.ph);
   for (const k in ghosts) ghosts[k].visible = gs && tg.includes(k) && !(done && !rp);
+  if (typeof tuneUI === 'function' && $('mods') && parts.m_turbo) tuneUI();
   if (typeof engUI === 'function' && $('b-oil')) $('b-oil').textContent = oil > 0 ? 'Drain oil' : 'Fill oil';
 }
 
@@ -318,7 +338,7 @@ function undo(){
   say(''); save(); ui(); focusStep();
 }
 
-function reset(){ stop(); stopEngine(); if (rp) { paintBroken(false); rp = null; } for (const n in parts) parts[n].visible = true; cur = 1; placeAll(); say(T[lang].start); save(); ui(); focusStep(); }
+function reset(){ stop(); stopEngine(); if (rp) { paintBroken(false); rp = null; } for (const n in parts) parts[n].visible = true; mods = {}; saveMods(); syncMods(); cur = 1; placeAll(); say(T[lang].start); save(); ui(); focusStep(); }
 function stop(){ if (playing) { clearInterval(playing); playing = null; ui(); } }
 function play(){
   if (playing) return stop();
@@ -380,12 +400,13 @@ function audioOn(){
     const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.connect(lp);
     const o2 = ac.createOscillator(); o2.type = 'square'; const g2 = ac.createGain(); g2.gain.value = .5; o2.connect(g2).connect(lp);
     const st = ac.createOscillator(); st.type = 'sawtooth'; const sg = ac.createGain(); sg.gain.value = 0; st.connect(sg).connect(g);
-    o1.start(); o2.start(); st.start(); snd = {g, lp, o1, o2, st, sg};
+    const wh = ac.createOscillator(); wh.type = 'sine'; const wg = ac.createGain(); wg.gain.value = 0; wh.connect(wg).connect(ac.destination);
+    o1.start(); o2.start(); st.start(); wh.start(); snd = {g, lp, o1, o2, st, sg, wh, wg};
   } catch(e) { snd = null; }
 }
 function audioOff(){
   if (!snd) return; const s = snd, n = ac.currentTime; snd = null;
-  s.g.gain.setTargetAtTime(0, n, .12); setTimeout(() => { try { s.o1.stop(); s.o2.stop(); s.st.stop(); } catch(e) {} }, 800);
+  s.g.gain.setTargetAtTime(0, n, .12); s.wg.gain.setTargetAtTime(0, n, .05); setTimeout(() => { try { s.o1.stop(); s.o2.stop(); s.st.stop(); s.wh.stop(); } catch(e) {} }, 800);
 }
 function startEngine(){
   if (run) return stopEngine();
@@ -393,14 +414,14 @@ function startEngine(){
   if (rp) { say('Finish the repair first.', 'bad'); return; }
   if (busy) return;
   stop(); if (xray && autoX) setXray(false);
-  run = 1; runT = performance.now(); overT = 0; dryT = 0; warned = 0; audioOn();
+  run = 1; runT = performance.now(); overT = 0; dryT = 0; warned = 0; boost = 0; knockT = 0; knockW = 0; audioOn(); tuneUI();
   if (oil < 4) say('Oil pressure warning light is ON: there is no oil in the engine! Stop it now, or watch what happens.', 'bad');
   else say(`Starter cranking… the engine fires and settles at idle. Use the throttle to rev it, but keep it under the ${RED.toLocaleString()} rpm red line.`, 'ok');
   engUI();
 }
 function stopEngine(){
   if (!run) return; run = 0; rpm = 0; $('tachb').style.width = '0'; audioOff(); pose(0); th = 0; rig.position.set(0, 0, 0);
-  smoke.forEach(p => p.visible = false); engUI();
+  smoke.forEach(p => p.visible = false); boost = 0; $('boostb').style.width = '0'; $('boostv').textContent = '0.00 bar'; $('hpnow').textContent = '0 hp · 0 Nm'; engUI(); tuneUI();
 }
 function engUI(){
   const b = $('b-start'); b.textContent = run ? 'Stop engine' : 'Start engine'; b.classList.toggle('on', !!run);
@@ -415,12 +436,20 @@ function runStep(t){
   const since = (t - runT) / 1000, thr = +$('thr').value / 100, crank = since < 1.3;
   const target = crank ? 220 : 850 + thr * (MAXR - 850);
   rpm += (target - rpm) * Math.min(1, dt * (crank ? 6 : 2.5));
+  const bt = crank ? 0 : BOOSTMAX() * spool(rpm) * (.15 + .85 * thr);
+  boost += (bt - boost) * Math.min(1, dt * (bt > boost ? .9 : 4));
+  if (mods.turbo && lastThr - thr > .25 && boost > .25) pssh();
+  lastThr = thr;
+  if (parts.m_turbo?.visible) parts.m_turbo.userData.wheel.rotation.x += dt * (5 + boost * 60);
+  const pw = powerAt(rpm, boost), lv = crank ? 0 : .12 + .88 * thr;
+  $('hpnow').textContent = `${Math.round(pw.hp * lv)} hp · ${Math.round(pw.T * lv)} Nm`;
+  if (mods.turbo) { $('boostv').textContent = boost.toFixed(2) + ' bar'; const bb = $('boostb'); bb.style.width = Math.min(100, boost / 1.5 * 100) + '%'; bb.classList.toggle('red', !mods.pistons && boost > .9); }
   const rps = $('slow').checked ? .35 + rpm / 2400 : rpm / 60;
   th += 2 * Math.PI * rps * dt; pose(th);
   const k = crank ? .002 : .0012 + thr * .0018;
   if (!reduce) rig.position.set((Math.random() - .5) * k, (Math.random() - .5) * k, (Math.random() - .5) * k);
   smokeAcc += dt * (crank ? 4 : 8 + thr * 30);
-  while (smokeAcc > 1) { smokeAcc--; const p = smoke.find(p => !p.visible); if (p) { p.visible = true; p.userData.life = 0; p.position.set(-.6, -.2, .36); p.scale.setScalar(.6); } }
+  while (smokeAcc > 1) { smokeAcc--; const p = smoke.find(p => !p.visible); if (p) { p.visible = true; p.userData.life = 0; p.position.set(mods.exhaust ? -.82 : -.6, -.2, .36); p.scale.setScalar(.6); } }
   for (const p of smoke) if (p.visible) {
     const u = p.userData; u.life += dt / 1.6;
     if (u.life >= 1) { p.visible = false; continue; }
@@ -430,18 +459,132 @@ function runStep(t){
     const n = ac.currentTime, f = Math.max(rpm, 120) / 30;
     snd.o1.frequency.setTargetAtTime(f, n, .04); snd.o2.frequency.setTargetAtTime(f / 2, n, .04);
     snd.lp.frequency.setTargetAtTime(280 + rpm * .28, n, .05);
-    snd.g.gain.setTargetAtTime(crank ? .12 : .16 + thr * .12, n, .08);
+    snd.g.gain.setTargetAtTime((crank ? .12 : .16 + thr * .12) * (mods.exhaust ? 1.35 : 1), n, .08);
+    if (mods.exhaust) snd.lp.Q.setTargetAtTime(6, n, .1);
+    snd.wh.frequency.setTargetAtTime(1500 + boost * 3500 + rpm * .25, n, .05); snd.wg.gain.setTargetAtTime(mods.turbo ? boost * .02 : 0, n, .08);
     snd.st.frequency.setTargetAtTime(150 + Math.random() * 15, n, .02); snd.sg.gain.setTargetAtTime(crank ? .05 : 0, n, .05);
   }
   $('rpm').textContent = Math.round(rpm) + ' rpm';
   const tb = $('tachb'); tb.style.width = Math.min(100, rpm / MAXR * 100) + '%'; tb.classList.toggle('red', rpm > RED);
   if (!crank && oil < 4) { dryT += dt; if (dryT > 4) return breakEngine('seize'); }
+  if (!mods.pistons && boost > .9) { knockT += dt; if (!knockW) { knockW = 1; say('Knock! The boost is too high for the stock pistons. Lift off the throttle!', 'bad'); } if (knockT > 3) return breakEngine('piston'); }
+  else { knockT = Math.max(0, knockT - dt); if (knockW && boost < .8) { knockW = 0; say('Knock stopped.', 'ok'); } }
   if (rpm > RED) { overT += dt; if (!warned) { warned = 1; say('Over the red line! Back off the throttle or something will break.', 'bad'); } if (overT > 2) return breakEngine('valve'); }
   else { overT = Math.max(0, overT - dt); if (warned && rpm < RED - 300) { warned = 0; say('Back under the red line.', 'ok'); } }
 }
 
 // failures and repair
-const RED = 6200, MAXR = 7500;
+let RED = 6200, MAXR = 7500;
+const MODS = {
+ filter:{n:'Cone air filter', d:'Lets the engine breathe more freely. +4% power.', k:'bolt', m:'m_filter'},
+ exhaust:{n:'Sports exhaust', d:'Wider, freer exhaust with a louder, deeper note. +5% power.', k:'bolt', m:'m_exhaust'},
+ turbo:{n:'Turbo kit', d:'Exhaust gas spins a turbine that pumps extra air into the cylinders: 0.6 bar of boost, about +50% power. It needs revs to spool up (turbo lag).', k:'bolt', m:'m_turbo'},
+ ecu:{n:'ECU remap', d:'New engine software: more fuel and ignition advance, rev limit 8,000 rpm. With the turbo it raises boost to 1.2 bar.', k:'ecu', m:'m_ecu'},
+ springs:{n:'Uprated valve springs', d:'Stiffer springs stop valve float, so the red line moves from 6,200 to 7,200 rpm. Workshop job: the top of the engine comes apart.', k:'job'},
+ pistons:{n:'Forged pistons', d:'Strong enough for high boost. Stock cast pistons crack above about 0.9 bar. Workshop job: the cylinder head comes off.', k:'job'}
+};
+const MODNAME = {m_filter:'Cone air filter', m_exhaust:'Sports exhaust tip', m_turbo:'Turbocharger', m_ecu:'ECU'};
+let mods = {}, boost = 0, knockT = 0, knockW = 0, lastThr = 0;
+try { mods = JSON.parse(localStorage.getItem('eng-mods') || '{}') || {}; } catch(e) {}
+const BOOSTMAX = () => mods.turbo ? (mods.ecu ? 1.2 : .6) : 0;
+const spool = r => Math.min(1, Math.max(0, (r - 1800) / 2000));
+const torque = r => { const x = r / 1000; return 150 * Math.max(0, .62 + .2 * x - .025 * x * x); };
+function powerAt(r, b, md){ md = md || mods; const k = (1 + (md.filter ? .04 : 0) + (md.exhaust ? .05 : 0) + (md.ecu ? .08 : 0)) * (1 + b * .85), T = torque(r) * k; return {T, hp:T * r / 7121}; }
+function peakOf(md){ let best = 0; const red = md.springs ? 7200 : 6200, bm = md.turbo ? (md.ecu ? 1.2 : .6) : 0; for (let r = 1000; r <= red; r += 100) best = Math.max(best, powerAt(r, bm * spool(r), md).hp); return best; }
+function limits(){
+  RED = mods.springs ? 7200 : 6200; MAXR = mods.ecu ? 8000 : 7500;
+  const p = (RED / MAXR * 100).toFixed(1), z = 'var(--zone)', r = 'color-mix(in srgb,var(--bad) 35%,var(--zone))';
+  $('tach').style.background = `linear-gradient(90deg,${z} ${p}%,${r} ${p}%)`; $('tach').title = `Red line ${RED.toLocaleString()} rpm`;
+  const q = mods.pistons ? 100 : 60; $('bgauge').style.background = `linear-gradient(90deg,${z} ${q}%,${r} ${q}%)`;
+  $('boostw').hidden = !mods.turbo;
+}
+function setBase(names, hex){
+  for (const n of names) parts[n] && parts[n].traverse(m => { if (!m.isMesh) return;
+    m.userData.c0 = m.userData.c0 || m.material.color.clone();
+    if (hex == null) m.material.color.copy(m.userData.c0); else m.material.color.set(hex); });
+}
+const UPCOL = {springs:[['valvesprings'], 0x7b4fd6], pistons:[['pistons', 'pistonrings', 'wristpins'], 0x5f6670]};
+function syncMods(){
+  if (!parts.m_turbo) return;
+  for (const k in MODS) if (MODS[k].m) { const o = parts[MODS[k].m]; o.visible = !!mods[k]; if (mods[k]) o.position.set(0, 0, 0); }
+  parts.airfilter.visible = !mods.filter;
+  for (const k in UPCOL) setBase(UPCOL[k][0], mods[k] ? UPCOL[k][1] : null);
+  limits(); tuneUI();
+}
+function saveMods(){ try { localStorage.setItem('eng-mods', JSON.stringify(mods)); } catch(e) {} }
+function tuneUI(){
+  const built = cur >= S.length, lock = !built || run || !!rp || busy;
+  $('mods').innerHTML = Object.entries(MODS).map(([k, m]) => {
+    const on = !!mods[k], lbl = on ? (m.k === 'job' ? 'Fitted' : m.k === 'ecu' ? 'Restore stock' : 'Remove') : (m.k === 'job' ? 'Start job' : m.k === 'ecu' ? 'Flash' : 'Fit');
+    const dis = lock || (on && m.k === 'job');
+    return `<div class="mod${on ? ' on' : ''}"><b>${m.n}</b><small>${m.d}</small><button data-mod="${k}" class="${on ? '' : 'fit'}"${dis ? ' disabled' : ''}>${lbl}</button></div>`;
+  }).join('') + (built ? '' : '<small style="color:var(--mute)">Finish building the engine to unlock tuning.</small>');
+  const st = peakOf({}), now = peakOf(mods);
+  $('peak').textContent = Math.round(now) === Math.round(st) ? `Peak ${Math.round(st)} hp (stock)` : `Peak ${Math.round(now)} hp (stock ${Math.round(st)} hp)`;
+}
+async function modAct(k){
+  const m = MODS[k];
+  if (run) return say('Stop the engine before working on it.', 'bad');
+  if (rp || busy || cur < S.length) return;
+  if (m.k === 'job') return beginJob(FAIL[k + '_up']);
+  busy = 1; ui(); tuneUI();
+  const ms = reduce ? 1 : 800, o = m.m && parts[m.m];
+  if (m.k === 'ecu') {
+    if (!mods.ecu) { for (let i = 0; i <= 100; i += 5) { say(`Flashing the ECU… ${i}%`, 'ok'); await animate(reduce ? 1 : 90, () => {}); } }
+    mods.ecu = !mods.ecu;
+    o.visible = true;
+  } else if (!mods[k]) {
+    if (k === 'filter') { await tween(parts.airfilter, OFF.airfilter, ms); parts.airfilter.visible = false; }
+    o.position.copy(OFF[m.m]); o.visible = true; await tween(o, new THREE.Vector3(), ms); mods[k] = 1;
+  } else {
+    await tween(o, OFF[m.m], ms); o.visible = false; mods[k] = 0;
+    if (k === 'filter') { parts.airfilter.visible = true; await tween(parts.airfilter, new THREE.Vector3(), ms); }
+  }
+  busy = 0; saveMods(); syncMods(); ui();
+  const pk = Math.round(peakOf(mods));
+  if (k === 'ecu') say(mods.ecu ? (mods.turbo && !mods.pistons ? `ECU remapped: rev limit 8,000 rpm and 1.2 bar of boost, ${pk} hp. Careful: that is more boost than the stock pistons can take.` : `ECU remapped: rev limit 8,000 rpm, peak power ${pk} hp.${mods.springs ? '' : ' The valve springs still float above 6,200 rpm, though.'}`) : 'ECU back on the stock map.', mods.ecu && mods.turbo && !mods.pistons ? 'bad' : 'ok');
+  else say(mods[k] ? `${m.n} fitted. Peak power is now ${pk} hp.` : `${m.n} removed. Peak power is now ${pk} hp.`, 'ok');
+}
+function makeMods(){
+  const M = (c, mt, rg) => new THREE.MeshStandardMaterial({color:c, metalness:mt, roughness:rg});
+  const iron = M(0x5b4c44, .6, .55), alu = M(0xc9cdd3, .85, .3), chrome = M(0xeeeef2, 1, .12), blk = M(0x1d1d1f, .3, .6), red = M(0xd7262e, .1, .85), sil = M(0xb8bcc4, .9, .25);
+  const G = name => { const g = new THREE.Group(); g.name = name; g.visible = false; rig.add(g); return g; };
+  const at = (g, geo, mat, x, y, z, rx, ry, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; };
+  const AX = Math.PI / 2;
+  // turbo kit: turbine on the exhaust manifold, compressor beside it, charge pipe over the engine to the throttle body
+  const t = G('m_turbo'), y = .13, z = .47;
+  at(t, new THREE.TorusGeometry(.045, .028, 14, 32), iron, -.02, y, z, 0, AX);
+  at(t, new THREE.CylinderGeometry(.03, .03, .06, 24), iron, -.02, y, z, 0, 0, AX);
+  at(t, new THREE.CylinderGeometry(.03, .03, .05, 20), iron, -.02, y, .425, AX);
+  at(t, new THREE.CylinderGeometry(.024, .024, .06, 20), sil, -.075, y, z, 0, 0, AX);
+  at(t, new THREE.TorusGeometry(.05, .03, 14, 32), alu, -.13, y, z, 0, AX);
+  at(t, new THREE.CylinderGeometry(.034, .034, .07, 24), alu, -.13, y, z, 0, 0, AX);
+  at(t, new THREE.CylinderGeometry(.032, .032, .09, 24, 1, true), alu, -.2, y, z, 0, 0, AX);
+  const wheel = at(t, new THREE.ConeGeometry(.026, .03, 8), sil, -.19, y, z, 0, 0, AX); t.userData.wheel = wheel;
+  at(t, new THREE.ConeGeometry(.045, .09, 24, 1, true), M(0x2b2b2e, .1, .9), -.29, y, z, 0, 0, AX);
+  const path = new THREE.CatmullRomCurve3([[-.13, .19, z], [-.13, .4, .5], [-.22, .7, .3], [-.36, .72, -.05], [-.4, .64, -.36], [-.37, .58, -.38]].map(a => new THREE.Vector3(...a)));
+  at(t, new THREE.TubeGeometry(path, 48, .022, 14), sil, 0, 0, 0);
+  at(t, new THREE.CylinderGeometry(.016, .016, .04, 16), blk, -.22, .73, .3);
+  // sports exhaust tip on the downpipe outlet
+  const e = G('m_exhaust');
+  at(e, new THREE.CylinderGeometry(.04, .036, .22, 28, 1, true), chrome, -.7, -.2, .36, 0, 0, AX).material.side = THREE.DoubleSide;
+  at(e, new THREE.CylinderGeometry(.038, .038, .012, 28), blk, -.62, -.2, .36, 0, 0, AX);
+  at(e, new THREE.TorusGeometry(.041, .006, 8, 28), chrome, -.81, -.2, .36, 0, AX);
+  // cone filter in place of the air box
+  const f = G('m_filter');
+  at(f, new THREE.CylinderGeometry(.055, .035, .16, 28), red, -.59, .58, -.365, 0, 0, AX);
+  at(f, new THREE.CylinderGeometry(.057, .057, .012, 28), chrome, -.67, .58, -.365, 0, 0, AX);
+  at(f, new THREE.CylinderGeometry(.037, .037, .03, 24), chrome, -.51, .58, -.365, 0, 0, AX);
+  // tuned ECU
+  const c = G('m_ecu');
+  at(c, new THREE.BoxGeometry(.12, .03, .09), M(0x2a2d33, .7, .4), .38, .44, -.28);
+  at(c, new THREE.BoxGeometry(.05, .004, .03), M(0x34c759, 0, .5), .38, .457, -.28);
+  OFF.m_turbo = new THREE.Vector3(0, .3, .35); OFF.m_exhaust = new THREE.Vector3(-.25, 0, 0);
+  OFF.m_filter = new THREE.Vector3(-.2, .1, 0); OFF.m_ecu = new THREE.Vector3(.2, .2, 0);
+  return {m_turbo:t, m_exhaust:e, m_filter:f, m_ecu:c};
+}
+const PISTON_ACC = [['m_turbo'], ['m_filter'], ['airfilter'], ['intakeboot'], ['throttlebody'], ['fuelrail'], ['injectors'], ['inmani'], ['ingasket'], ['m_exhaust'], ['downpipe'], ['exmani'], ['exgasket'],
+  ['distributor', 'distcap'], ['dring'], ['sparkplugs'], ['cover'], ['cgasket'], ['timingbelt'], ['campulley'], ['grommet'], ['camshafts'], ['retainers'], ['valvesprings'], ['intakevalves', 'exhaustvalves'], ['head'], ['hgasket']];
 const OFF = {}; S.forEach(s => s.off && s.p.forEach(n => OFF[n] = v3(s.off)));
 const FAIL = {
  valve:{title:'Broken valve springs', part:['valvesprings'],
@@ -449,22 +592,38 @@ const FAIL = {
   why:'The engine was held above the 6,200 rpm red line. That fast, the springs cannot close the valves in time (valve float), and a spring snapped. The springs sit under the camshafts, so the cover, timing belt and camshafts have to come off first.'},
  seize:{title:'Seized crankshaft', part:['crank'], oilAfter:1,
   access:[['timingbelt'],['crankpulley'],['flywheel'],['washer','drainbolt'],['oilpan'],['pangasket'],['rodcaps']],
-  why:'The engine ran with no oil. With no oil film the crankshaft journals rubbed metal on metal, overheated and welded themselves to the bearings. The crankshaft has to be replaced from underneath.'}
+  why:'The engine ran with no oil. With no oil film the crankshaft journals rubbed metal on metal, overheated and welded themselves to the bearings. The crankshaft has to be replaced from underneath.'},
+ piston:{title:'Cracked piston', part:['pistons', 'pistonrings', 'wristpins'], access:PISTON_ACC,
+  why:'Too much boost for the stock cast pistons. The fuel exploded instead of burning smoothly (detonation, or knock), and the shock cracked a piston crown. Pistons come out of the top, so the manifolds, timing belt and cylinder head all have to come off. Fit forged pistons before running this much boost again.'},
+ springs_up:{title:'Fitting uprated valve springs', up:'springs', part:['valvesprings'],
+  access:[['sparkplugs'], ['cover'], ['cgasket'], ['timingbelt'], ['campulley'], ['camshafts'], ['retainers']],
+  why:'Stiffer springs close the valves faster, so they keep up at high rpm. The red line moves from 6,200 to 7,200 rpm. The springs sit under the camshafts, so the top of the engine comes apart first.'},
+ pistons_up:{title:'Fitting forged pistons', up:'pistons', part:['pistons', 'pistonrings', 'wristpins'], access:PISTON_ACC,
+  why:'Forged pistons are pressed from solid aluminium, so they survive the heat and pressure of high boost. Pistons come out of the top, so the manifolds, timing belt and cylinder head all have to come off.'}
 };
 let rp = null, overT = 0, dryT = 0, warned = 0;
 function repTarget(){
   if (!rp) return cur < S.length ? S[cur].p : [];
-  return rp.ph === 'remove' || rp.ph === 'refit' ? rp.f.access[rp.i] : rp.ph === 'oil' ? ['oilbottle'] : rp.f.part;
+  return rp.ph === 'remove' || rp.ph === 'refit' ? rp.acc[rp.i] : rp.ph === 'oil' ? ['oilbottle'] : rp.f.part;
 }
 function repText(){
   const t = repTarget(), nm = nameOf(t[0]);
-  return {remove:`Remove the ${nm}. (${rp.i + 1} of ${rp.f.access.length} parts in the way)`, scrap:`Take out the broken ${nm}. It is marked in red.`,
-    neu:`Fit the new ${nm}.`, refit:`Refit the ${nm}. (${rp.f.access.length - rp.i} of ${rp.f.access.length})`, oil:'Refill the engine with 4 litres of oil.'}[rp.ph];
+  return {remove:`Remove the ${nm}. (${rp.i + 1} of ${rp.acc.length} parts in the way)`, scrap:rp.f.up ? `Take out the stock ${nm}.` : `Take out the broken ${nm}. It is marked in red.`,
+    neu:rp.f.up ? `Fit the new ${MODS[rp.f.up].n.toLowerCase()}.` : `Fit the new ${nm}.`, refit:`Refit the ${nm}. (${rp.acc.length - rp.i} of ${rp.acc.length})`, oil:'Refill the engine with 4 litres of oil.'}[rp.ph];
 }
 function paintBroken(on){
   for (const n of rp.f.part) parts[n].traverse(m => { if (!m.isMesh) return;
     if (on) { m.userData.c = m.userData.c || m.material.color.clone(); m.material.color.set(0x7a1c14); }
     else if (m.userData.c) m.material.color.copy(m.userData.c); });
+}
+function pssh(){
+  try {
+    const len = ac.sampleRate * .4, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+    const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = b; hp.type = 'highpass'; hp.frequency.value = 2500; g.gain.value = .25 * Math.min(1, boost);
+    src.connect(hp).connect(g).connect(ac.destination); src.start();
+  } catch(e) {}
 }
 function clunk(){
   try {
@@ -478,12 +637,17 @@ function clunk(){
 }
 function breakEngine(kind){
   const f = FAIL[kind];
-  run = 0; rpm = 0; audioOff(); clunk(); pose(0); th = 0; rig.position.set(0, 0, 0); smoke.forEach(p => p.visible = false);
+  run = 0; rpm = 0; boost = 0; $('boostb').style.width = '0'; audioOff(); clunk(); pose(0); th = 0; rig.position.set(0, 0, 0); smoke.forEach(p => p.visible = false);
   $('tachb').style.width = '0';
-  rp = {f, ph:'remove', i:0}; paintBroken(true); stop();
-  if (!xray) { setXray(true); autoX = true; }
+  beginJob(f);
   say(`Bang! The engine stopped: ${f.title.toLowerCase()}. Read why above, then follow the repair steps.`, 'bad');
-  engUI(); ui(); repFocus();
+}
+function beginJob(f){
+  rp = {f, ph:'remove', i:0, acc:f.access.filter(g => g.every(n => parts[n] && parts[n].visible))};
+  if (!f.up) paintBroken(true); stop();
+  if (!xray) { setXray(true); autoX = true; }
+  if (f.up) say(`${f.title}. ${repText()}`, 'ok');
+  engUI(); ui(); tuneUI(); repFocus();
 }
 function repFocus(){
   const b = new THREE.Box3(); repTarget().forEach(n => parts[n] && b.expandByObject(parts[n]));
@@ -495,16 +659,16 @@ async function repAct(){
   const t = repTarget(), ms = reduce ? 1 : 800;
   if (rp.ph === 'remove') {
     await Promise.all(t.map(n => tween(parts[n], OFF[n], ms)));
-    if (++rp.i >= rp.f.access.length) rp.ph = 'scrap';
+    if (++rp.i >= rp.acc.length) rp.ph = 'scrap';
   } else if (rp.ph === 'scrap') {
     await Promise.all(t.map(n => tween(parts[n], OFF[n].clone().add(new THREE.Vector3(0, -.35, 0)), ms)));
-    t.forEach(n => parts[n].visible = false); paintBroken(false);
+    t.forEach(n => parts[n].visible = false); if (!rp.f.up) paintBroken(false); else setBase(UPCOL[rp.f.up][0], UPCOL[rp.f.up][1]);
     t.forEach(n => { parts[n].position.copy(OFF[n]).add(new THREE.Vector3(0, .25, 0)); parts[n].visible = true; });
     await Promise.all(t.map(n => tween(parts[n], OFF[n], ms)));
-    rp.ph = 'neu'; say(`Broken part removed. A new ${nameOf(t[0])} is ready, glowing green.`, 'ok');
+    rp.ph = 'neu'; say(rp.f.up ? `Stock part out. The ${MODS[rp.f.up].n.toLowerCase()} are ready, glowing green.` : `Broken part removed. A new ${nameOf(t[0])} is ready, glowing green.`, 'ok');
   } else if (rp.ph === 'neu') {
     await Promise.all(t.map(n => tween(parts[n], new THREE.Vector3(), ms)));
-    rp.ph = 'refit'; rp.i = rp.f.access.length - 1;
+    rp.ph = 'refit'; rp.i = rp.acc.length - 1;
   } else if (rp.ph === 'refit') {
     await Promise.all(t.map(n => tween(parts[n], new THREE.Vector3(), ms)));
     if (--rp.i < 0) rp.ph = rp.f.oilAfter && oil < 4 ? 'oil' : 'end';
@@ -512,9 +676,10 @@ async function repAct(){
     await Promise.all([tween(parts.oilbottle, new THREE.Vector3(), ms)]); await pour(S[OIL]); rp.ph = 'end';
   }
   busy = 0;
-  if (rp.ph === 'end') { const f = rp.f; rp = null; if (xray && autoX) setXray(false); say(`Repair complete: new ${nameOf(f.part[0]).toLowerCase()} fitted and everything put back. Press Start engine to test it.`, 'ok'); }
+  if (rp.ph === 'end' && rp.f.up) { const f = rp.f; rp = null; mods[f.up] = 1; saveMods(); syncMods(); if (xray && autoX) setXray(false); say(`${MODS[f.up].n} fitted and the engine is back together. Peak power ${Math.round(peakOf(mods))} hp, red line ${RED.toLocaleString()} rpm.`, 'ok'); }
+  else if (rp.ph === 'end') { const f = rp.f; rp = null; if (xray && autoX) setXray(false); say(`Repair complete: new ${nameOf(f.part[0]).toLowerCase()} fitted and everything put back. Press Start engine to test it.`, 'ok'); }
   else if (rp.ph !== 'neu') say(repText());
-  ui(); if (rp) repFocus();
+  ui(); tuneUI(); if (rp) repFocus();
 }
 async function oilBtn(){
   if (busy) return;
@@ -533,10 +698,10 @@ function pick(e){
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  const hits = ray.intersectObjects(Object.values(parts), true).filter(h => !(xray && XR.includes(owner[h.object.uuid])));
+  const hits = ray.intersectObjects(Object.values(parts), true).filter(h => parts[owner[h.object.uuid]]?.visible && !(xray && XR.includes(owner[h.object.uuid])));
   return hits.length ? owner[hits[0].object.uuid] : null;
 }
-const nameOf = n => { const s = S.find(s => s.p.includes(n)); return s ? s.n : n; };
+const nameOf = n => { const s = S.find(s => s.p.includes(n)); return s ? s.n : MODNAME[n] || n; };
 renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
@@ -569,6 +734,7 @@ renderer.domElement.addEventListener('pointerleave', () => tip.style.display = '
 
 $('b-auto').onclick = () => { stop(); rp ? repAct() : install(); };
 $('b-oil').onclick = oilBtn;
+$('mods').onclick = e => { const b = e.target.closest('[data-mod]'); if (b && !b.disabled) modAct(b.dataset.mod); };
 $('b-undo').onclick = () => { stop(); undo(); };
 $('b-xray').onclick = () => { autoX = false; setXray(!xray); };
 $('b-play').onclick = play;
@@ -634,6 +800,7 @@ function split(name, axis, centres){
   new THREE.GLTFLoader().parse(buf, '', g => {
     g.scene.children.slice().forEach(o => { parts[o.name] = o; rig.add(o); });
     parts.oilbottle = makeBottle();
+    Object.assign(parts, makeMods());
     for (const n in parts) parts[n].traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.userData.e = m.material.emissive.clone(); owner[m.uuid] = n; m.userData.e2 = 1; } });
     const X = [-.18, -.06, .06, .18], PH = [0, Math.PI, Math.PI, 0];
     const sp = {}; for (const n of ['pistons', 'pistonrings', 'wristpins', 'rods', 'rodcaps']) sp[n] = split(n, 'x', X);
@@ -650,7 +817,7 @@ function split(name, axis, centres){
       let s = d && d.cur; if (s == null) { try { s = +localStorage.getItem('eng-step'); } catch(e) {} }
       cur = s >= 1 && s <= S.length ? s : 1;
       h?.snapshot?.(() => ({cur}));
-      placeAll(); say(cur >= S.length ? T[lang].done : T[lang].start); ui(); engUI(); focusStep(); size(); requestAnimationFrame(frame);
+      placeAll(); syncMods(); say(cur >= S.length ? T[lang].done : T[lang].start); ui(); engUI(); focusStep(); size(); requestAnimationFrame(frame);
     };
     h?.ready ? h.ready(start) : start(h?.data ?? {});
   }, err => { $('load').textContent = 'Could not load the engine model.'; console.error(err); });
