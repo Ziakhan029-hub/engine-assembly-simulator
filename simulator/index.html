@@ -41,7 +41,7 @@ h3{font-weight:600;font-size:14px;color:var(--mute);margin:12px 0 2px}
 .btns button[aria-pressed=true]{background:var(--zone);border-color:var(--ink)}
 button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
-#list{overflow:auto;flex:1 0 auto;max-height:260px;padding:8px 10px 14px;margin:0;list-style:none}
+#list{position:relative;overflow:auto;flex:1 0 auto;max-height:260px;padding:8px 10px 14px;margin:0;list-style:none}
 #list li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px;color:var(--mute)}
 #list li b{font-weight:600;font-size:13px;width:26px;text-align:end;flex:none}
 #list li.done{color:var(--ink)}
@@ -309,7 +309,7 @@ function ui(){
   $('b-auto').textContent = rp ? 'Do it for me' : t.auto;
   $('b-auto').disabled = (done && !rp) || busy; $('b-undo').disabled = cur <= 1 || busy || !!rp;
   $('list').innerHTML = S.slice(1).map((s, i) => `<li class="${i + 1 < cur ? 'done' : i + 1 === cur ? 'cur' : ''}"><b>${i + 1}</b>${s.n}</li>`).join('');
-  $('list').querySelector('.cur')?.scrollIntoView({block:'nearest'});
+  { const l = $('list'), c = l.querySelector('.cur'); if (c) l.scrollTop = c.offsetTop - l.clientHeight / 2; }
   const tg = repTarget(), gs = !rp || ['neu', 'refit', 'oil'].includes(rp.ph);
   for (const k in ghosts) ghosts[k].visible = gs && tg.includes(k) && !(done && !rp);
   if (typeof tuneUI === 'function' && $('mods') && parts.m_turbo) tuneUI();
@@ -445,7 +445,7 @@ function runStep(t){
   const since = (t - runT) / 1000, thr = +$('thr').value / 100, crank = since < 1.3;
   const target = crank ? 220 : 850 + thr * (MAXR - 850);
   rpm += (target - rpm) * Math.min(1, dt * (crank ? 6 : 2.5));
-  const bt = crank ? 0 : BOOSTMAX() * spool(rpm) * (.15 + .85 * thr);
+  const bt = crank ? 0 : BOOSTMAX() * spool(rpm) * (.3 + .7 * thr);
   boost += (bt - boost) * Math.min(1, dt * (bt > boost ? .9 : 4));
   if (mods.turbo && lastThr - thr > .25 && boost > .25) pssh();
   lastThr = thr;
@@ -646,7 +646,7 @@ function clunk(){
 }
 function breakEngine(kind){
   const f = FAIL[kind];
-  run = 0; rpm = 0; boost = 0; $('boostb').style.width = '0'; audioOff(); clunk(); pose(0); th = 0; rig.position.set(0, 0, 0); smoke.forEach(p => p.visible = false);
+  run = 0; rpm = 0; boost = 0; $('boostb').style.width = '0'; $('boostv').textContent = '0.00 bar'; $('hpnow').textContent = '0 hp · 0 Nm'; $('rpm').textContent = '0 rpm'; audioOff(); clunk(); pose(0); th = 0; rig.position.set(0, 0, 0); smoke.forEach(p => p.visible = false);
   $('tachb').style.width = '0';
   beginJob(f);
   say(`Bang! The engine stopped: ${f.title.toLowerCase()}. Read why above, then follow the repair steps.`, 'bad');
