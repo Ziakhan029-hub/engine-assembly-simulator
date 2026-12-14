@@ -300,7 +300,7 @@ function ui(){
   $('b-xray').textContent = t.xray; $('b-play').textContent = playing ? t.stop : t.play; $('b-reset').textContent = t.reset;
   $('hint').textContent = t.hint;
   const s = done ? S[0] : S[cur];
-  $('sn').textContent = rp ? 'Repair' : done ? t.step(n, n) : t.step(cur, n);
+  $('sn').textContent = rp ? (rp.f.up ? 'Workshop job' : 'Repair') : done ? t.step(n, n) : t.step(cur, n);
   $('pn').textContent = rp ? rp.f.title : done ? 'Engine ready' : s.n;
   $('what').textContent = rp ? rp.f.why : done ? '' : s[lang][0];
   $('where').textContent = rp ? repText() : done ? '' : s[lang][1];
