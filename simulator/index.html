@@ -265,7 +265,16 @@ const ro = new ResizeObserver(size); ro.observe(stage);
 
 function setXray(on){
   xray = on; $('b-xray').setAttribute('aria-pressed', on);
-  for (const n of XR) parts[n]?.traverse(m => { if (m.isMesh){ m.material.transparent = on; m.material.opacity = on ? .18 : 1; m.material.depthWrite = !on; } });
+  for (const n of XR) parts[n]?.traverse(m => {
+    if (!m.isMesh || m.userData.xe) return;
+    if (!m.userData.xm) {
+      m.userData.sm = m.material;
+      m.userData.xm = new THREE.MeshBasicMaterial({color:0xaab8ff, transparent:true, opacity:.035, depthWrite:false});
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 35), new THREE.LineBasicMaterial({color:0x8fa3ff, transparent:true, opacity:.45, depthWrite:false}));
+      e.userData.xe = 1; e.raycast = () => {}; e.renderOrder = 2; m.add(e); m.userData.edge = e;
+    }
+    m.material = on ? m.userData.xm : m.userData.sm; m.userData.edge.visible = on;
+  });
 }
 
 const anims = [];
@@ -489,7 +498,7 @@ try { mods = JSON.parse(localStorage.getItem('eng-mods') || '{}') || {}; } catch
 const BOOSTMAX = () => mods.turbo ? (mods.ecu ? 1.2 : .6) : 0;
 const spool = r => Math.min(1, Math.max(0, (r - 1800) / 2000));
 const torque = r => { const x = r / 1000; return 150 * Math.max(0, .62 + .2 * x - .025 * x * x); };
-function powerAt(r, b, md){ md = md || mods; const k = (1 + (md.filter ? .04 : 0) + (md.exhaust ? .05 : 0) + (md.ecu ? .08 : 0)) * (1 + b * .85), T = torque(r) * k; return {T, hp:T * r / 7121}; }
+function powerAt(r, b, md){ md = md || mods; const k = (1 + (md.filter ? .04 : 0) + (md.exhaust ? .05 : 0) + (md.ecu ? .08 : 0)) * (1 + b * .7), T = torque(r) * k; return {T, hp:T * r / 7121}; }
 function peakOf(md){ let best = 0; const red = md.springs ? 7200 : 6200, bm = md.turbo ? (md.ecu ? 1.2 : .6) : 0; for (let r = 1000; r <= red; r += 100) best = Math.max(best, powerAt(r, bm * spool(r), md).hp); return best; }
 function limits(){
   RED = mods.springs ? 7200 : 6200; MAXR = mods.ecu ? 8000 : 7500;
@@ -755,7 +764,7 @@ function frame(t){
   const tg = busy ? [] : repTarget(), bad = rp && ['remove', 'scrap'].includes(rp.ph) ? rp.f.part : [];
   for (const n in parts) {
     const on = tg.includes(n), br = bad.includes(n);
-    parts[n].traverse(m => { if (m.isMesh) m.material.emissive.copy(br ? badGlow : on ? glow : m.userData.e).multiplyScalar(br || on ? pulse : 1); });
+    parts[n].traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissive.copy(br ? badGlow : on ? glow : m.userData.e).multiplyScalar(br || on ? pulse : 1); });
   }
   runStep(t);
   if (focusTo) { ctl.target.lerp(focusTo, .06); if (ctl.target.distanceTo(focusTo) < .002) focusTo = null; }
