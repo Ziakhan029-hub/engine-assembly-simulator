@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Zia Khan">
+<!-- © 2026 Zia Khan (ziak6666@gmail.com). All rights reserved. No copying, reuse or redistribution without written permission. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine assembly simulator</title>
+<meta name="claude:search" content="An interactive English 3D simulator for assembling a four-cylinder car engine step by step. A guide panel names the next part, explains what it does and where it goes; you click that part among the scattered pieces and it flies into place. Includes an X-ray view, undo, auto-play, a parts checklist, an engine oil fill step and a Start engine button that runs the pistons, crankshaft and camshafts with sound, and breakdowns (over-revving snaps a valve spring, running without oil seizes the crankshaft) that you repair by stripping, replacing and refitting parts, like an exploded-view assembly trainer.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f5,#111113);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--panel:light-dark(#fff,#1c1c1e);--line:light-dark(#e3e3e8,#2c2c2e);--brand:light-dark(#1d1d1f,#f5f5f7);--onbrand:light-dark(#fff,#1d1d1f);--zone:light-dark(#f2f2f5,#2a2a2d);--dot:light-dark(#cfcfd6,#2c2c2e);--board:light-dark(#f2f2f5,#141416);--go:#34c759;--bad:#ff3b30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:0 16px 16px;gap:12px}
+header{display:flex;align-items:center;gap:12px;padding-top:14px;flex-wrap:wrap}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+h1{font-size:clamp(18px,2vw,22px);line-height:1.1;font-weight:700;margin:0;flex:1}
+#prog{font-weight:600;font-size:15px;color:var(--mute);white-space:nowrap}
+#bar{height:4px;background:var(--line);flex-basis:100%;border-radius:2px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--go);transition:width .4s}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;min-height:0}
+#stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--board) radial-gradient(var(--dot) 1px,transparent 1.5px) 0 0/22px 22px}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:var(--brand);color:var(--onbrand);font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;display:none;white-space:nowrap}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute)}
+#hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:8px}
+aside{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;background:var(--panel);overflow:hidden}
+#card{padding:18px 18px 16px;border-bottom:1px solid var(--line)}
+#sn{font-weight:600;font-size:14px;color:var(--mute)}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.1;font-weight:700;margin:4px 0 10px}
+h3{font-weight:600;font-size:14px;color:var(--mute);margin:12px 0 2px}
+#card p{margin:0}
+#msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--zone);font-size:15px;min-height:44px}
+#msg.bad{background:color-mix(in srgb,var(--bad) 14%,var(--panel));color:light-dark(#b3261e,#ff8f93)}
+#msg.ok{background:color-mix(in srgb,var(--go) 16%,var(--panel))}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btns button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btns button.pri{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.btns button[aria-pressed=true]{background:var(--zone);border-color:var(--ink)}
+button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#list{overflow:auto;flex:1;padding:8px 10px 14px;margin:0;list-style:none}
+#list li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px;color:var(--mute)}
+#list li b{font-weight:600;font-size:13px;width:26px;text-align:end;flex:none}
+#list li.done{color:var(--ink)}
+#list li.done::after{content:"\2713";margin-inline-start:auto;color:var(--go);font-weight:700}
+#list li.cur{background:var(--zone);color:var(--ink);font-weight:600}
+#eng{padding:14px 18px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+#eng .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+#oilv,#rpm{font-variant-numeric:tabular-nums;color:var(--mute)}
+.gauge{height:8px;background:var(--zone);border-radius:4px;overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:#d9a400}
+#b-start{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:0;color:#fff;background:var(--go);cursor:pointer}
+#b-start.on{background:var(--bad)}
+#eng .sec{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;margin-inline-end:auto}
+.tach{position:relative;height:10px;border-radius:5px;overflow:hidden;background:linear-gradient(90deg,var(--zone) 82.7%,color-mix(in srgb,var(--bad) 35%,var(--zone)) 82.7%)}
+.tach i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go)}
+.tach i.red{background:var(--bad)}
+#eng label{font-size:14px;color:var(--mute)}
+#eng .chk{display:flex;gap:8px;align-items:center;min-height:32px}
+#thr{width:100%;accent-color:var(--brand);min-height:32px}
+@media(max-width:860px){body{overflow:auto;padding:0 12px 12px}main{grid-template-columns:1fr;grid-template-rows:56vh auto}#list{max-height:none}}
+@media(prefers-reduced-motion:reduce){#bar i{transition:none}}
+.cr{margin:0;padding:8px 16px 10px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}.cr a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+  <h1>Engine assembly simulator</h1>
+  <span id="prog">Step 1 / 1</span>
+  <div id="bar"><i></i></div>
+</header>
+<main>
+  <div id="stage">
+    <div id="load">Loading engine model…</div>
+    <div id="tip"></div>
+    <div id="hint">Drag to rotate · scroll or pinch to zoom · click a part to install it</div>
+  </div>
+  <aside>
+    <div id="card">
+      <div id="sn"></div>
+      <h2 id="pn"></h2>
+      <p id="what"></p>
+      <h3 id="wh-l">Where it goes</h3>
+      <p id="where"></p>
+      <div id="msg"></div>
+      <div class="btns">
+        <button id="b-auto" class="pri">Install for me</button>
+        <button id="b-undo">Undo</button>
+        <button id="b-xray" aria-pressed="false">X-ray</button>
+        <button id="b-play">Auto-play</button>
+        <button id="b-reset">Reset</button>
+      </div>
+    </div>
+    <div id="eng">
+      <div class="row"><span>Engine oil</span><span id="oilv">0.0 / 4.0 L</span></div>
+      <div class="gauge"><i id="oilb"></i></div>
+      <div class="row"><button id="b-start">Start engine</button><button id="b-oil" class="sec">Drain oil</button><span id="rpm">0 rpm</span></div>
+      <div class="tach" title="Red line 6,200 rpm"><i id="tachb"></i></div>
+      <label for="thr">Throttle</label>
+      <input id="thr" type="range" min="0" max="100" value="0">
+      <label class="chk"><input id="slow" type="checkbox" checked> Slow motion (easier to see the pistons move)</label>
+    </div>
+    <ol id="list"></ol>
+    <p class="cr">© 2026 Zia Khan · <a href="mailto:ziak6666@gmail.com">ziak6666@gmail.com</a> · All rights reserved.</p>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+// off = exploded offset from the installed position, in model units (x, y = side, z = up)
+const S = [
+ {p:['block'],n:'Engine block',x:0,
+  en:['The heavy main casting. It holds the four cylinders and carries every other part.','It is already on the stand. Everything else is built onto it.'],},
+ {p:['crank'],n:'Crankshaft',x:1,off:[0,-.9,-.3],
+  en:['Turns the up-and-down push of the pistons into rotation. The offset crankpins are where the rods grab it.','Lies along the bottom of the block, in the main bearings.'],},
+ {p:['pistons'],n:'Pistons',x:1,off:[0,-.9,.28],
+  en:['Metal plugs that slide in the cylinders. Burning fuel pushes them down; that push is the engine’s power.','One in each of the four bores. Cylinders 1 and 4 sit at the top, 2 and 3 at the bottom.'],},
+ {p:['pistonrings'],n:'Piston rings',x:1,off:[0,-.9,.4],
+  en:['Three springy rings per piston. The top two seal in the combustion pressure, the bottom one scrapes oil off the wall.','In the three grooves near the top of each piston.'],},
+ {p:['wristpins'],n:'Wrist pins',x:1,off:[0,-.9,.15],
+  en:['Hardened hollow pins that hinge the piston to its connecting rod.','Through the hole in the side of each piston.'],},
+ {p:['rods'],n:'Connecting rods',x:1,off:[0,-.9,.02],
+  en:['Forged I-beam links. The small end rides the wrist pin, the big end wraps the crankpin.','Between each piston and the crankshaft.'],},
+ {p:['rodcaps'],n:'Rod caps',x:1,off:[0,-.9,-.1],
+  en:['The lower halves of the rod big ends. Bolted on, they clamp each rod around its crankpin.','Under each crankpin, closing the big end.'],},
+ {p:['flywheel'],n:'Flywheel',x:0,off:[-.062,-.9,-.3],
+  en:['A heavy disc that smooths out the power pulses. Its toothed ring is what the starter turns.','Bolted to the flange at the back end of the crankshaft.'],},
+ {p:['pangasket'],n:'Oil pan gasket',x:0,off:[0,0,-.075],
+  en:['A thin seal that stops oil leaking between the block and the pan.','On the flat bottom face of the block.'],},
+ {p:['oilpan'],n:'Oil pan',x:0,off:[0,0,-.145],
+  en:['The sump that holds the engine oil. The deep end is where the oil pump picks it up.','Bolted under the block, over the gasket.'],},
+ {p:['washer','drainbolt'],n:'Drain bolt and crush washer',x:0,off:[0,0,-.24],
+  en:['The plug you remove to change the oil. The soft washer crushes to seal it.','In the lowest point of the oil pan.'],},
+ {p:['hgasket'],n:'Head gasket',x:0,off:[0,0,.06],
+  en:['Seals the four combustion chambers, plus oil and coolant passages, between block and head.','On the top deck of the block, holes lined up with the bores.'],},
+ {p:['head'],n:'Cylinder head',x:0,off:[0,0,.115],
+  en:['Closes the top of the cylinders and holds the valves, camshafts and spark plugs. Intake ports on one side, exhaust on the other.','On top of the head gasket.'],},
+ {p:['intakevalves'],n:'Intake valves',x:1,off:[0,-.94,.45],
+  en:['Open to let the air-fuel mixture in. They are larger than the exhaust valves.','In the head, on the intake side of each cylinder.'],},
+ {p:['exhaustvalves'],n:'Exhaust valves',x:1,off:[0,-.86,.45],
+  en:['Open to let the burnt gas out after the power stroke.','In the head, on the exhaust side of each cylinder.'],},
+ {p:['valvesprings'],n:'Valve springs',x:1,off:[0,-.9,.55],
+  en:['Snap each valve shut once the cam lobe has passed.','Around each valve stem, on top of the head.'],},
+ {p:['retainers'],n:'Spring retainers',x:1,off:[0,-.9,.57],
+  en:['Small caps that lock each spring to its valve stem.','On top of each valve spring.'],},
+ {p:['camshafts'],n:'Camshafts',x:1,off:[0,-.9,.62],
+  en:['Two shafts with egg-shaped lobes. Each lobe pushes a valve open at exactly the right moment.','In the bearings along the top of the head: intake cam on one side, exhaust cam on the other.'],},
+ {p:['grommet'],n:'Rubber grommet',x:0,off:[.015,0,.115],
+  en:['A rubber seal that stops oil escaping where the camshaft comes out of the head.','On the front end of the camshaft.'],},
+ {p:['campulley'],n:'Camshaft pulley',x:0,off:[.08,0,.115],
+  en:['Toothed wheel the timing belt drives. It has twice the teeth of the crank pulley, so the cams turn at half speed.','On the front of the camshaft.'],},
+ {p:['crankpulley'],n:'Timing belt drive pulley',x:0,off:[.06,0,0],
+  en:['Toothed pulley on the crank that drives the timing belt.','On the front snout of the crankshaft.'],},
+ {p:['timingbelt'],n:'Timing belt',x:0,off:[.28,0,.06],
+  en:['A toothed rubber belt that keeps the camshaft in step with the crankshaft, so valves open at the right moment.','Looped around the cam pulley and the crank pulley.'],},
+ {p:['wpgasket'],n:'Water pump gasket',x:0,off:[.068,0,0],
+  en:['Seals the water pump to the block so coolant cannot leak.','On the pump mounting face at the front of the block.'],},
+ {p:['wpump'],n:'Water pump',x:0,off:[.09,0,0],
+  en:['Pushes coolant through the block, head and radiator to carry heat away.','On the front of the block, over its gasket.'],},
+ {p:['cgasket'],n:'Head cover gasket',x:0,off:[0,0,.215],
+  en:['Seals the valve cover so oil splashing over the cams stays inside.','On the top rim of the cylinder head.'],},
+ {p:['cover'],n:'Cylinder head cover',x:0,off:[0,0,.255],
+  en:['The valve cover. It closes the top of the head over the camshafts and springs.','On top of the head, over its gasket.'],},
+ {p:['sparkplugs'],n:'Spark plugs',x:0,off:[0,0,.4],
+  en:['Make the spark that lights the fuel in each cylinder.','Through the four wells in the cover, screwed into the head.'],},
+ {p:['dring'],n:'Distributor O-ring',x:0,off:[-.075,0,.115],
+  en:['A rubber ring that seals the distributor housing to the head.','On the distributor mount at the back of the head.'],},
+ {p:['distributor','distcap'],n:'Distributor and cap',x:0,off:[-.1,0,.115],
+  en:['Driven by the camshaft, it sends the high-voltage spark to each plug in firing order.','At the back end of the head, on the camshaft.'],},
+ {p:['exgasket'],n:'Exhaust manifold gasket',x:0,off:[0,-.072,.115],
+  en:['A heat-proof seal between the head’s exhaust ports and the manifold.','On the exhaust side of the head.'],},
+ {p:['exmani'],n:'Exhaust manifold',x:0,off:[0,-.122,.115],
+  en:['Four pipes that collect hot exhaust from each cylinder and merge it into one.','Bolted to the exhaust side of the head.'],},
+ {p:['downpipe'],n:'Exhaust downpipe',x:0,off:[0,-.122,.05],
+  en:['Carries the exhaust from the manifold down and back toward the rest of the exhaust system.','On the flange under the manifold collector.'],},
+ {p:['ingasket'],n:'Intake manifold gasket',x:0,off:[0,.072,.115],
+  en:['Seals the intake manifold to the head so no unmetered air leaks in.','On the intake side of the head.'],},
+ {p:['inmani'],n:'Intake manifold',x:0,off:[0,.122,.115],
+  en:['A plenum with four runners that shares incoming air evenly between the cylinders.','Bolted to the intake side of the head.'],},
+ {p:['injectors'],n:'Fuel injectors',x:0,off:[0,.155,.38],
+  en:['Electrically opened nozzles that spray a fine mist of fuel into each intake port.','In the intake runners, one per cylinder.'],},
+ {p:['fuelrail'],n:'Fuel rail',x:0,off:[0,.155,.45],
+  en:['A pipe that feeds pressurised fuel to all four injectors.','Across the tops of the injectors.'],},
+ {p:['throttlebody'],n:'Throttle body',x:0,off:[-.07,.122,.115],
+  en:['A butterfly valve linked to the accelerator. It sets how much air, and so how much power, the engine gets.','On the inlet of the intake manifold.'],},
+ {p:['intakeboot'],n:'Intake boot',x:0,off:[-.11,.122,.115],
+  en:['A flexible rubber duct that carries filtered air to the throttle body.','Between the air filter box and the throttle body.'],},
+ {p:['airfilter'],n:'Air filter box',x:0,off:[-.2,.122,.12],
+  en:['Cleans dust out of the air before it reaches the engine.','At the end of the intake boot.'],},
+ {p:['filterring'],n:'Oil filter seal',x:0,off:[0,.07,0],
+  en:['The rubber ring that seals the oil filter against the block.','On the filter seat on the side of the block.'],},
+ {p:['oilfilter'],n:'Oil filter',x:0,off:[0,.14,0],
+  en:['A metal can with a paper element that traps dirt in the oil.','Screwed onto the filter seat, over its seal.'],},
+ {p:['dipstick','dipstickhandle'],n:'Dipstick',x:0,off:[0,.15,.02],
+  en:['A long rod you pull out to check the oil level.','In the tube on the side of the block, reaching down into the pan.'],},
+ {p:['starter','starterpinion'],n:'Starter motor',x:0,off:[0,.2,0],
+  en:['An electric motor whose small gear meshes with the flywheel ring and spins the engine to start it.','On the side of the block at the back, pinion next to the flywheel.'],},
+ {p:['oilbottle'],n:'Engine oil',x:0,off:[.45,-.55,-.75],pour:1,
+  en:['A fresh engine needs about 4 litres of oil. It coats the bearings, cylinder walls and cams so metal never rubs on metal.','Poured in through the filler cap on the head cover. It drains down into the oil pan.'],}
+];
+const OIL = S.length - 1;
+
+const T = {
+ en:{where:'Where it goes',step:(a,b)=>`Step ${a} of ${b}`,auto:'Install for me',undo:'Undo',xray:'X-ray',play:'Auto-play',stop:'Stop',reset:'Reset',
+   start:'Click the glowing part to install it. The faint ghost shows where it goes.',ok:n=>`${n} installed.`,
+   wrong:(a,b)=>`That is the ${a}. Install the ${b} first.`,already:n=>`${n} is already installed.`,
+   done:'Engine built and filled with oil. Press Start engine to run it.',hint:'Drag to rotate · scroll or pinch to zoom · click a part to install it',xr:'X-ray is on so you can see inside the block.'},
+};
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const lang = 'en'; let cur = 1, xray = false, playing = null, busy = 0;
+
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new THREE.RoomEnvironment(), .04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, .5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(2, 3, 1.5); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(38, 1, .01, 50);
+camera.position.set(2.0, 1.5, 2.3);
+const ctl = new THREE.OrbitControls(camera, renderer.domElement);
+ctl.target.set(-.05, .4, .15); ctl.enableDamping = true; ctl.minDistance = .5; ctl.maxDistance = 6;
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), new THREE.MeshBasicMaterial({color:0x8e8e93, transparent:true, opacity:.10}));
+floor.rotation.x = -Math.PI/2; floor.position.y = -.42; scene.add(floor);
+
+const parts = {}, ghosts = {}, owner = {};
+const rig = new THREE.Group(); scene.add(rig);
+let oil = 0, run = 0, runT = 0, th = 0, rpm = 0, lastT = 0;
+const P = [], ROT = {};
+const XR = ['block','head','cover','oilpan','hgasket','cgasket','pangasket'];
+const v3 = o => new THREE.Vector3(o[0], o[2], -o[1]);  // model (z-up) -> three (y-up)
+
+function size(){ const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(stage);
+
+function setXray(on){
+  xray = on; $('b-xray').setAttribute('aria-pressed', on);
+  for (const n of XR) parts[n]?.traverse(m => { if (m.isMesh){ m.material.transparent = on; m.material.opacity = on ? .18 : 1; m.material.depthWrite = !on; } });
+}
+
+const anims = [];
+const animate = (ms, f) => new Promise(res => anims.push({f, t0:performance.now(), ms, res}));
+function tween(obj, to, ms){ const from = obj.position.clone(); return animate(ms, e => obj.position.lerpVectors(from, to, e)); }
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function placeAll(){
+  S.forEach((s, i) => s.p.forEach(n => {
+    const o = parts[n]; if (!o) return;
+    o.position.copy((i < cur && !s.pour) || !s.off ? new THREE.Vector3() : v3(s.off));
+  }));
+  oil = cur > OIL ? 4 : 0; oilUI();
+}
+
+function say(text, cls){ const m = $('msg'); m.textContent = text; m.className = cls || ''; }
+
+function ui(){
+  const t = T[lang], n = S.length - 1, done = cur > n;
+  $('prog').textContent = t.step(Math.min(cur, n), n);
+  $('bar').firstElementChild.style.width = ((cur - 1) / n * 100) + '%';
+  $('wh-l').textContent = t.where; $('b-auto').textContent = t.auto; $('b-undo').textContent = t.undo;
+  $('b-xray').textContent = t.xray; $('b-play').textContent = playing ? t.stop : t.play; $('b-reset').textContent = t.reset;
+  $('hint').textContent = t.hint;
+  const s = done ? S[0] : S[cur];
+  $('sn').textContent = rp ? 'Repair' : done ? t.step(n, n) : t.step(cur, n);
+  $('pn').textContent = rp ? rp.f.title : done ? 'Engine ready' : s.n;
+  $('what').textContent = rp ? rp.f.why : done ? '' : s[lang][0];
+  $('where').textContent = rp ? repText() : done ? '' : s[lang][1];
+  $('wh-l').textContent = rp ? 'Next action' : t.where;
+  $('wh-l').hidden = done && !rp;
+  $('b-auto').textContent = rp ? 'Do it for me' : t.auto;
+  $('b-auto').disabled = (done && !rp) || busy; $('b-undo').disabled = cur <= 1 || busy || !!rp;
+  $('list').innerHTML = S.slice(1).map((s, i) => `<li class="${i + 1 < cur ? 'done' : i + 1 === cur ? 'cur' : ''}"><b>${i + 1}</b>${s.n}</li>`).join('');
+  $('list').querySelector('.cur')?.scrollIntoView({block:'nearest'});
+  const tg = repTarget(), gs = !rp || ['neu', 'refit', 'oil'].includes(rp.ph);
+  for (const k in ghosts) ghosts[k].visible = gs && tg.includes(k) && !(done && !rp);
+  if (typeof engUI === 'function' && $('b-oil')) $('b-oil').textContent = oil > 0 ? 'Drain oil' : 'Fill oil';
+}
+
+function focusStep(){
+  const s = S[cur]; if (!s) return;
+  const b = new THREE.Box3(); s.p.forEach(n => ghosts[n] && b.expandByObject(ghosts[n]));
+  if (!b.isEmpty()) { const c = b.getCenter(new THREE.Vector3()); focusTo = c.lerp(new THREE.Vector3(-.05, .35, .15), .5); }
+  if (s.x && !xray) { setXray(true); }
+  if (!s.x && xray && autoX) setXray(false);
+  autoX = !!s.x;
+}
+let focusTo = null, autoX = false;
+
+async function install(){
+  if (cur >= S.length || busy) return;
+  busy = 1; ui();
+  const s = S[cur];
+  await Promise.all(s.p.map(n => parts[n] ? tween(parts[n], new THREE.Vector3(), reduce ? 1 : 900) : 0));
+  if (s.pour) await pour(s);
+  say(s.pour ? 'Oil filled: 4.0 litres. The dipstick now reads full.' : T[lang].ok(s.n), 'ok');
+  cur++; busy = 0; save();
+  if (cur >= S.length) { say(T[lang].done, 'ok'); if (xray) setXray(false); }
+  ui(); focusStep();
+}
+
+function undo(){
+  if (cur <= 1 || busy) return;
+  stopEngine();
+  cur--; const s = S[cur];
+  if (s.pour) { oil = 0; oilUI(); }
+  else s.p.forEach(n => parts[n] && tween(parts[n], v3(s.off), reduce ? 1 : 600));
+  say(''); save(); ui(); focusStep();
+}
+
+function reset(){ stop(); stopEngine(); if (rp) { paintBroken(false); rp = null; } for (const n in parts) parts[n].visible = true; cur = 1; placeAll(); say(T[lang].start); save(); ui(); focusStep(); }
+function stop(){ if (playing) { clearInterval(playing); playing = null; ui(); } }
+function play(){
+  if (playing) return stop();
+  if (cur >= S.length && !rp) reset();
+  playing = setInterval(() => { if (!rp && cur >= S.length) return stop(); if (!busy) rp ? repAct() : install(); }, 1300);
+  rp ? repAct() : install(); ui();
+}
+function save(){ try { localStorage.setItem('eng-step', cur); } catch(e) {} }
+
+// oil
+function oilUI(){ $('oilv').textContent = oil.toFixed(1) + ' / 4.0 L'; $('oilb').style.width = (oil / 4 * 100) + '%'; }
+let stream = null;
+async function pour(s){
+  const b = parts.oilbottle;
+  await animate(reduce ? 1 : 600, e => b.rotation.z = 2.3 * e);
+  stream.visible = true;
+  await animate(reduce ? 1 : 2400, e => { oil = 4 * e; oilUI(); stream.scale.x = stream.scale.z = .8 + .2 * Math.sin(e * 60); });
+  stream.visible = false;
+  await animate(reduce ? 1 : 500, e => b.rotation.z = 2.3 * (1 - e));
+  await tween(b, v3(s.off), reduce ? 1 : 800);
+}
+function makeBottle(){
+  const hold = new THREE.Group(); hold.position.set(.2, .78, -.06); rig.add(hold);
+  const g = new THREE.Group(); g.name = 'oilbottle';
+  const yel = new THREE.MeshStandardMaterial({color:0xf2b705, roughness:.45});
+  const blk = new THREE.MeshStandardMaterial({color:0x1d1d1f, roughness:.5});
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(new THREE.BoxGeometry(.1, .16, .055), yel, 0, -.12, 0);
+  add(new THREE.CylinderGeometry(.013, .016, .035, 20), yel, 0, -.025, 0);
+  add(new THREE.CylinderGeometry(.016, .016, .012, 20), blk, 0, -.005, 0);
+  add(new THREE.BoxGeometry(.102, .05, .057), blk, 0, -.12, 0);
+  add(new THREE.TorusGeometry(.025, .007, 8, 20, Math.PI), yel, .045, -.08, 0).rotation.z = -Math.PI / 2;
+  hold.add(g);
+  stream = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .15, 12), new THREE.MeshStandardMaterial({color:0xc98a00, roughness:.2, transparent:true, opacity:.85}));
+  stream.position.set(.2, .7, -.06); stream.visible = false; rig.add(stream);
+  return g;
+}
+
+// running engine: crank-slider kinematics
+const R = .04, L = .15, CY = .08;
+function pivot(m, a, py, pz){ m.rotation.x = a; m.position.set(0, py - (py * Math.cos(a) - pz * Math.sin(a)), pz - (py * Math.sin(a) + pz * Math.cos(a))); }
+function pose(t){
+  for (const c of P) {
+    const a = t + c.ph, zc = R * Math.sin(a), Sm = CY + R * Math.cos(a) + Math.sqrt(L * L - zc * zc), S0 = CY + R * Math.cos(c.ph) + L;
+    for (const m of c.up) m.position.y = Sm - S0;
+    const b = -Math.asin(zc / L);
+    for (const m of c.rod) { m.rotation.x = b; m.position.set(0, Sm - S0 * Math.cos(b), -S0 * Math.sin(b)); }
+  }
+  for (const n of ['crank', 'flywheel', 'crankpulley']) parts[n] && pivot(parts[n], t, CY, 0);
+  for (const m of ROT.camI || []) pivot(m, t / 2, .525, -.06);
+  for (const m of ROT.camE || []) pivot(m, t / 2, .525, .06);
+}
+let ac = null, snd = null;
+function audioOn(){
+  try {
+    ac = ac || new AudioContext(); ac.resume();
+    const g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.connect(g);
+    const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.connect(lp);
+    const o2 = ac.createOscillator(); o2.type = 'square'; const g2 = ac.createGain(); g2.gain.value = .5; o2.connect(g2).connect(lp);
+    const st = ac.createOscillator(); st.type = 'sawtooth'; const sg = ac.createGain(); sg.gain.value = 0; st.connect(sg).connect(g);
+    o1.start(); o2.start(); st.start(); snd = {g, lp, o1, o2, st, sg};
+  } catch(e) { snd = null; }
+}
+function audioOff(){
+  if (!snd) return; const s = snd, n = ac.currentTime; snd = null;
+  s.g.gain.setTargetAtTime(0, n, .12); setTimeout(() => { try { s.o1.stop(); s.o2.stop(); s.st.stop(); } catch(e) {} }, 800);
+}
+function startEngine(){
+  if (run) return stopEngine();
+  if (cur < OIL) { say(`The engine isn't finished yet. Install the remaining parts first (${OIL - cur} left).`, 'bad'); return; }
+  if (rp) { say('Finish the repair first.', 'bad'); return; }
+  if (busy) return;
+  stop(); if (xray && autoX) setXray(false);
+  run = 1; runT = performance.now(); overT = 0; dryT = 0; warned = 0; audioOn();
+  if (oil < 4) say('Oil pressure warning light is ON: there is no oil in the engine! Stop it now, or watch what happens.', 'bad');
+  else say(`Starter cranking… the engine fires and settles at idle. Use the throttle to rev it, but keep it under the ${RED.toLocaleString()} rpm red line.`, 'ok');
+  engUI();
+}
+function stopEngine(){
+  if (!run) return; run = 0; rpm = 0; $('tachb').style.width = '0'; audioOff(); pose(0); th = 0; rig.position.set(0, 0, 0);
+  smoke.forEach(p => p.visible = false); engUI();
+}
+function engUI(){
+  const b = $('b-start'); b.textContent = run ? 'Stop engine' : 'Start engine'; b.classList.toggle('on', !!run);
+  $('rpm').textContent = Math.round(rpm) + ' rpm';
+}
+const smoke = [];
+for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.025, 10, 8), new THREE.MeshBasicMaterial({color:0x9a9aa0, transparent:true, opacity:0, depthWrite:false})); m.visible = false; m.userData.life = 0; scene.add(m); smoke.push(m); }
+let smokeAcc = 0;
+function runStep(t){
+  const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t;
+  if (!run) return;
+  const since = (t - runT) / 1000, thr = +$('thr').value / 100, crank = since < 1.3;
+  const target = crank ? 220 : 850 + thr * (MAXR - 850);
+  rpm += (target - rpm) * Math.min(1, dt * (crank ? 6 : 2.5));
+  const rps = $('slow').checked ? .35 + rpm / 2400 : rpm / 60;
+  th += 2 * Math.PI * rps * dt; pose(th);
+  const k = crank ? .002 : .0012 + thr * .0018;
+  if (!reduce) rig.position.set((Math.random() - .5) * k, (Math.random() - .5) * k, (Math.random() - .5) * k);
+  smokeAcc += dt * (crank ? 4 : 8 + thr * 30);
+  while (smokeAcc > 1) { smokeAcc--; const p = smoke.find(p => !p.visible); if (p) { p.visible = true; p.userData.life = 0; p.position.set(-.6, -.2, .36); p.scale.setScalar(.6); } }
+  for (const p of smoke) if (p.visible) {
+    const u = p.userData; u.life += dt / 1.6;
+    if (u.life >= 1) { p.visible = false; continue; }
+    p.position.x -= dt * (.25 + thr * .4); p.position.y += dt * .12; p.scale.setScalar(.6 + u.life * 2.4); p.material.opacity = .4 * (1 - u.life);
+  }
+  if (snd) {
+    const n = ac.currentTime, f = Math.max(rpm, 120) / 30;
+    snd.o1.frequency.setTargetAtTime(f, n, .04); snd.o2.frequency.setTargetAtTime(f / 2, n, .04);
+    snd.lp.frequency.setTargetAtTime(280 + rpm * .28, n, .05);
+    snd.g.gain.setTargetAtTime(crank ? .12 : .16 + thr * .12, n, .08);
+    snd.st.frequency.setTargetAtTime(150 + Math.random() * 15, n, .02); snd.sg.gain.setTargetAtTime(crank ? .05 : 0, n, .05);
+  }
+  $('rpm').textContent = Math.round(rpm) + ' rpm';
+  const tb = $('tachb'); tb.style.width = Math.min(100, rpm / MAXR * 100) + '%'; tb.classList.toggle('red', rpm > RED);
+  if (!crank && oil < 4) { dryT += dt; if (dryT > 4) return breakEngine('seize'); }
+  if (rpm > RED) { overT += dt; if (!warned) { warned = 1; say('Over the red line! Back off the throttle or something will break.', 'bad'); } if (overT > 2) return breakEngine('valve'); }
+  else { overT = Math.max(0, overT - dt); if (warned && rpm < RED - 300) { warned = 0; say('Back under the red line.', 'ok'); } }
+}
+
+// failures and repair
+const RED = 6200, MAXR = 7500;
+const OFF = {}; S.forEach(s => s.off && s.p.forEach(n => OFF[n] = v3(s.off)));
+const FAIL = {
+ valve:{title:'Broken valve springs', part:['valvesprings'],
+  access:[['sparkplugs'],['cover'],['cgasket'],['timingbelt'],['campulley'],['camshafts'],['retainers']],
+  why:'The engine was held above the 6,200 rpm red line. That fast, the springs cannot close the valves in time (valve float), and a spring snapped. The springs sit under the camshafts, so the cover, timing belt and camshafts have to come off first.'},
+ seize:{title:'Seized crankshaft', part:['crank'], oilAfter:1,
+  access:[['timingbelt'],['crankpulley'],['flywheel'],['washer','drainbolt'],['oilpan'],['pangasket'],['rodcaps']],
+  why:'The engine ran with no oil. With no oil film the crankshaft journals rubbed metal on metal, overheated and welded themselves to the bearings. The crankshaft has to be replaced from underneath.'}
+};
+let rp = null, overT = 0, dryT = 0, warned = 0;
+function repTarget(){
+  if (!rp) return cur < S.length ? S[cur].p : [];
+  return rp.ph === 'remove' || rp.ph === 'refit' ? rp.f.access[rp.i] : rp.ph === 'oil' ? ['oilbottle'] : rp.f.part;
+}
+function repText(){
+  const t = repTarget(), nm = nameOf(t[0]);
+  return {remove:`Remove the ${nm}. (${rp.i + 1} of ${rp.f.access.length} parts in the way)`, scrap:`Take out the broken ${nm}. It is marked in red.`,
+    neu:`Fit the new ${nm}.`, refit:`Refit the ${nm}. (${rp.f.access.length - rp.i} of ${rp.f.access.length})`, oil:'Refill the engine with 4 litres of oil.'}[rp.ph];
+}
+function paintBroken(on){
+  for (const n of rp.f.part) parts[n].traverse(m => { if (!m.isMesh) return;
+    if (on) { m.userData.c = m.userData.c || m.material.color.clone(); m.material.color.set(0x7a1c14); }
+    else if (m.userData.c) m.material.color.copy(m.userData.c); });
+}
+function clunk(){
+  try {
+    ac = ac || new AudioContext();
+    const len = ac.sampleRate * .5, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = .7;
+    src.connect(lp).connect(g).connect(ac.destination); src.start();
+  } catch(e) {}
+}
+function breakEngine(kind){
+  const f = FAIL[kind];
+  run = 0; rpm = 0; audioOff(); clunk(); pose(0); th = 0; rig.position.set(0, 0, 0); smoke.forEach(p => p.visible = false);
+  $('tachb').style.width = '0';
+  rp = {f, ph:'remove', i:0}; paintBroken(true); stop();
+  if (!xray) { setXray(true); autoX = true; }
+  say(`Bang! The engine stopped: ${f.title.toLowerCase()}. Read why above, then follow the repair steps.`, 'bad');
+  engUI(); ui(); repFocus();
+}
+function repFocus(){
+  const b = new THREE.Box3(); repTarget().forEach(n => parts[n] && b.expandByObject(parts[n]));
+  if (!b.isEmpty()) focusTo = b.getCenter(new THREE.Vector3()).lerp(new THREE.Vector3(-.05, .35, .15), .5);
+}
+async function repAct(){
+  if (!rp || busy) return;
+  busy = 1; ui();
+  const t = repTarget(), ms = reduce ? 1 : 800;
+  if (rp.ph === 'remove') {
+    await Promise.all(t.map(n => tween(parts[n], OFF[n], ms)));
+    if (++rp.i >= rp.f.access.length) rp.ph = 'scrap';
+  } else if (rp.ph === 'scrap') {
+    await Promise.all(t.map(n => tween(parts[n], OFF[n].clone().add(new THREE.Vector3(0, -.35, 0)), ms)));
+    t.forEach(n => parts[n].visible = false); paintBroken(false);
+    t.forEach(n => { parts[n].position.copy(OFF[n]).add(new THREE.Vector3(0, .25, 0)); parts[n].visible = true; });
+    await Promise.all(t.map(n => tween(parts[n], OFF[n], ms)));
+    rp.ph = 'neu'; say(`Broken part removed. A new ${nameOf(t[0])} is ready, glowing green.`, 'ok');
+  } else if (rp.ph === 'neu') {
+    await Promise.all(t.map(n => tween(parts[n], new THREE.Vector3(), ms)));
+    rp.ph = 'refit'; rp.i = rp.f.access.length - 1;
+  } else if (rp.ph === 'refit') {
+    await Promise.all(t.map(n => tween(parts[n], new THREE.Vector3(), ms)));
+    if (--rp.i < 0) rp.ph = rp.f.oilAfter && oil < 4 ? 'oil' : 'end';
+  } else if (rp.ph === 'oil') {
+    await Promise.all([tween(parts.oilbottle, new THREE.Vector3(), ms)]); await pour(S[OIL]); rp.ph = 'end';
+  }
+  busy = 0;
+  if (rp.ph === 'end') { const f = rp.f; rp = null; if (xray && autoX) setXray(false); say(`Repair complete: new ${nameOf(f.part[0]).toLowerCase()} fitted and everything put back. Press Start engine to test it.`, 'ok'); }
+  else if (rp.ph !== 'neu') say(repText());
+  ui(); if (rp) repFocus();
+}
+async function oilBtn(){
+  if (busy) return;
+  if (run) { say('Stop the engine before draining or filling oil.', 'bad'); return; }
+  if (rp) { say('Finish the repair first.', 'bad'); return; }
+  if (cur < S.length) { say('Finish building the engine first.', 'bad'); return; }
+  if (oil > 0) { oil = 0; oilUI(); say('Oil drained through the drain bolt. The pan is empty. Try starting the engine now, or fill it again.', 'bad'); }
+  else { busy = 1; ui(); await tween(parts.oilbottle, new THREE.Vector3(), reduce ? 1 : 800); await pour(S[OIL]); busy = 0; say('Oil filled: 4.0 litres.', 'ok'); ui(); }
+  engUI();
+}
+
+// picking
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+function pick(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(Object.values(parts), true).filter(h => !(xray && XR.includes(owner[h.object.uuid])));
+  return hits.length ? owner[hits[0].object.uuid] : null;
+}
+const nameOf = n => { const s = S.find(s => s.p.includes(n)); return s ? s.n : n; };
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const n = pick(e); if (!n) return;
+  if (rp) {
+    const tg = repTarget();
+    if (tg.includes(n)) repAct();
+    else if (rp.f.part.includes(n)) { say(`You can't reach the ${nameOf(n)} yet. Next: ${repText()}`, 'bad'); shake(n); }
+    else { say(`The ${nameOf(n)} doesn't need to come off. Next: ${repText()}`, 'bad'); shake(n); }
+    return;
+  }
+  if (cur >= S.length) { say(nameOf(n)); return; }
+  const si = S.findIndex(s => s.p.includes(n));
+  if (si === cur) { stop(); install(); }
+  else if (si < cur) say(T[lang].already(nameOf(n)));
+  else { say(T[lang].wrong(nameOf(n), S[cur].n), 'bad'); shake(n); }
+});
+function shake(n){ const o = parts[n]; const p = o.position.clone(); let k = 0;
+  const id = setInterval(() => { o.position.x = p.x + (k % 2 ? .012 : -.012); if (++k > 6) { clearInterval(id); o.position.copy(p); } }, 50); }
+const tip = $('tip');
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) { tip.style.display = 'none'; return; }
+  const n = pick(e); renderer.domElement.style.cursor = n ? 'pointer' : 'grab';
+  if (!n) { tip.style.display = 'none'; return; }
+  const r = stage.getBoundingClientRect();
+  tip.textContent = nameOf(n); tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
+});
+renderer.domElement.addEventListener('pointerleave', () => tip.style.display = 'none');
+
+$('b-auto').onclick = () => { stop(); rp ? repAct() : install(); };
+$('b-oil').onclick = oilBtn;
+$('b-undo').onclick = () => { stop(); undo(); };
+$('b-xray').onclick = () => { autoX = false; setXray(!xray); };
+$('b-play').onclick = play;
+$('b-reset').onclick = reset;
+$('b-start').onclick = startEngine;
+addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
+  if (e.key === 'ArrowRight') { stop(); install(); } if (e.key === 'ArrowLeft') { stop(); undo(); } });
+
+// loop
+const glow = new THREE.Color(0x34c759), badGlow = new THREE.Color(0xff3b30);
+function frame(t){
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i], k = Math.min(1, (t - a.t0) / a.ms), e = 1 - (1 - k) ** 3;
+    a.f(e);
+    if (k >= 1) { anims.splice(i, 1); a.res(); }
+  }
+  const pulse = reduce ? .9 : .7 + .5 * Math.sin(t / 220);
+  const tg = busy ? [] : repTarget(), bad = rp && ['remove', 'scrap'].includes(rp.ph) ? rp.f.part : [];
+  for (const n in parts) {
+    const on = tg.includes(n), br = bad.includes(n);
+    parts[n].traverse(m => { if (m.isMesh) m.material.emissive.copy(br ? badGlow : on ? glow : m.userData.e).multiplyScalar(br || on ? pulse : 1); });
+  }
+  runStep(t);
+  if (focusTo) { ctl.target.lerp(focusTo, .06); if (ctl.target.distanceTo(focusTo) < .002) focusTo = null; }
+  ctl.update(); renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+
+// split one combined mesh into pieces by the nearest centre on an axis
+function split(name, axis, centres){
+  const o = parts[name], geo = o.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index;
+  const bins = centres.map(() => ({p:[], n:[]})), tri = (idx ? idx.count : pos.count) / 3, get = axis === 'x' ? 'getX' : 'getZ';
+  for (let t = 0; t < tri; t++) {
+    const ids = [0, 1, 2].map(j => idx ? idx.getX(3 * t + j) : 3 * t + j);
+    const c = (pos[get](ids[0]) + pos[get](ids[1]) + pos[get](ids[2])) / 3;
+    let k = 0; centres.forEach((v, i) => { if (Math.abs(c - v) < Math.abs(c - centres[k])) k = i; });
+    for (const i of ids) { bins[k].p.push(pos.getX(i), pos.getY(i), pos.getZ(i)); bins[k].n.push(nor.getX(i), nor.getY(i), nor.getZ(i)); }
+  }
+  const grp = new THREE.Group(); grp.name = name; grp.position.copy(o.position);
+  const out = bins.map(b => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    const m = new THREE.Mesh(g, o.material); m.userData.e = o.userData.e; owner[m.uuid] = name; grp.add(m); return m;
+  });
+  o.parent.add(grp); o.parent.remove(o); parts[name] = grp; return out;
+}
+
+// load model with real progress
+(async () => { try {
+  let b64;
+  if (location.protocol === 'file:') {
+    // opened straight from disk: fetch() is blocked there, so load the same data as a script
+    await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'engine.js'; sc.onload = ok; sc.onerror = no; document.body.append(sc); });
+    b64 = window.ENGINE_GZ;
+  } else {
+    const res = await fetch('engine.json');
+    const rd = res.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); got += value.length;
+      $('load').textContent = `Loading engine model… ${(got / 1048576).toFixed(2)} MB received`; }
+    b64 = JSON.parse(await new Blob(chunks).text()).gz;
+  }
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  new THREE.GLTFLoader().parse(buf, '', g => {
+    g.scene.children.slice().forEach(o => { parts[o.name] = o; rig.add(o); });
+    parts.oilbottle = makeBottle();
+    for (const n in parts) parts[n].traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.userData.e = m.material.emissive.clone(); owner[m.uuid] = n; m.userData.e2 = 1; } });
+    const X = [-.18, -.06, .06, .18], PH = [0, Math.PI, Math.PI, 0];
+    const sp = {}; for (const n of ['pistons', 'pistonrings', 'wristpins', 'rods', 'rodcaps']) sp[n] = split(n, 'x', X);
+    X.forEach((x, i) => P.push({ph:PH[i], up:[sp.pistons[i], sp.pistonrings[i], sp.wristpins[i]], rod:[sp.rods[i], sp.rodcaps[i]]}));
+    const cam = split('camshafts', 'z', [-.06, .06]); ROT.camI = [cam[0], parts.campulley]; ROT.camE = [cam[1]];
+    for (const n in parts) {
+      const o = parts[n], gh = o.clone(true);
+      gh.traverse(m => { if (m.isMesh) m.material = new THREE.MeshBasicMaterial({color:0x34c759, transparent:true, opacity:.25, depthWrite:false}); m.raycast = () => {}; });
+      gh.visible = false; gh.position.set(0, 0, 0); ghosts[n] = gh; o.parent.add(gh);
+    }
+    $('load').remove();
+    const h = window.claude?.hot;
+    const start = d => {
+      let s = d && d.cur; if (s == null) { try { s = +localStorage.getItem('eng-step'); } catch(e) {} }
+      cur = s >= 1 && s <= S.length ? s : 1;
+      h?.snapshot?.(() => ({cur}));
+      placeAll(); say(cur >= S.length ? T[lang].done : T[lang].start); ui(); engUI(); focusStep(); size(); requestAnimationFrame(frame);
+    };
+    h?.ready ? h.ready(start) : start(h?.data ?? {});
+  }, err => { $('load').textContent = 'Could not load the engine model.'; console.error(err); });
+  } catch(err) { $('load').textContent = 'Could not load the engine model: ' + err.message; console.error(err); }
+})();
+}
+</script>
+</body>
+</html>
